@@ -1,0 +1,183 @@
+# Prometheus Auto Inspection Configuration
+
+# Prometheus API endpoint
+prometheus:
+  api_url: "https://prometheus.example.com/api/v1/query_range"
+  tenant_code: "YOUR_TENANT_CODE"
+  auth_token: ""
+  username: ""
+  cookie: ""
+
+# Object Storage API (optional)
+object_storage:
+  enabled: true
+  api_url: "https://oss.example.com/obs/v1/buckets"
+  access_token: ""
+  authorization: ""
+  target_bucket: "my-bucket"
+
+# Inspector info
+inspector:
+  name: "Your Name"
+
+# Retry settings
+retry:
+  max_retries: 3
+  retry_delay: 5
+
+# Check groups - organize checks into categories
+check_groups:
+  "Platform":
+    - "Platform Overall Status"
+  "Backend Services":
+    - "Service A Status"
+    - "Service B Status"
+  "Infrastructure":
+    - "Host Status"
+    - "Host Disk Usage"
+    - "Database Instance Status"
+    - "Database Slow Queries"
+    - "Elasticsearch Cluster Status"
+    - "Elasticsearch Node Count"
+    - "Redis Cluster Status"
+    - "Redis Read/Write Test"
+    - "Redis Client Connections"
+    - "K8s Pod Status"
+    - "K8s Container Memory Usage"
+    - "Nginx Status"
+    - "Ray Cluster Status"
+    - "Ray Cluster Node Count"
+    - "Database QPS"
+  "Storage":
+    - "OSS Storage Usage"
+
+# Inspection checks configuration
+checks:
+  - name: "Platform Overall Status"
+    description: "Overall platform status"
+    query: ""
+    abnormal_condition: "exists"
+    resolve_labels: false
+    group: "Platform"
+
+  - name: "Service A Status"
+    description: "Backend service A"
+    query: 'probe_success{job="service-a"} != 1'
+    abnormal_condition: "exists"
+    resolve_labels: true
+    group: "Backend Services"
+
+  - name: "Service B Status"
+    description: "Backend service B"
+    query: 'probe_success{job="service-b"} != 1'
+    abnormal_condition: "exists"
+    resolve_labels: true
+    group: "Backend Services"
+
+  - name: "Host Status"
+    description: "Check if hosts are down"
+    query: 'up{job="node-exporter"} == 0'
+    abnormal_condition: "exists"
+    resolve_labels: true
+    group: "Infrastructure"
+
+  - name: "Host Disk Usage"
+    description: "Disk usage above 80%"
+    query: '(node_filesystem_size_bytes{mountpoint="/data"} - node_filesystem_free_bytes{mountpoint="/data"}) / node_filesystem_size_bytes{mountpoint="/data"} * 100 > 80'
+    abnormal_condition: "exists"
+    resolve_labels: true
+    group: "Infrastructure"
+
+  - name: "Database Instance Status"
+    description: "Database instance running status"
+    query: 'up{job="database-exporter"} != 1'
+    abnormal_condition: "exists"
+    group: "Infrastructure"
+
+  - name: "Database Slow Queries"
+    description: "Slow query count"
+    query: 'db_slow_query_count{job="database-exporter"} > 1000'
+    abnormal_condition: "exists"
+    group: "Infrastructure"
+
+  - name: "Elasticsearch Cluster Status"
+    description: "ES cluster health"
+    query: 'elasticsearch_cluster_health_status{color="green"} != 1'
+    abnormal_condition: "exists"
+    group: "Infrastructure"
+
+  - name: "Elasticsearch Node Count"
+    description: "ES node count below expected"
+    query: 'elasticsearch_cluster_health_number_of_nodes < 3'
+    abnormal_condition: "exists"
+    group: "Infrastructure"
+
+  - name: "Redis Cluster Status"
+    description: "Redis cluster state"
+    query: 'redis_cluster_state == 1'
+    abnormal_condition: "exists"
+    resolve_labels: true
+    group: "Infrastructure"
+
+  - name: "Redis Read/Write Test"
+    description: "Redis read/write probe"
+    query: 'redis_cluster_read_write_state == 1'
+    abnormal_condition: "exists"
+    resolve_labels: true
+    group: "Infrastructure"
+
+  - name: "Redis Client Connections"
+    description: "Client connections above 1000"
+    query: 'redis_node_connected_clients'
+    abnormal_condition: "above_threshold"
+    threshold: 1000
+    group: "Infrastructure"
+
+  - name: "K8s Pod Status"
+    description: "Check abnormal pod status"
+    query: 'kube_pod_status_phase{phase!~"Running|Succeeded"} == 1'
+    abnormal_condition: "exists"
+    resolve_labels: true
+    group: "Infrastructure"
+
+  - name: "K8s Container Memory Usage"
+    description: "Container memory usage above 80%"
+    query: 'container_memory_usage_ratio > 80'
+    abnormal_condition: "exists"
+    resolve_labels: true
+    group: "Infrastructure"
+
+  - name: "Nginx Status"
+    description: "Nginx service status"
+    query: 'probe_success{job="nginx"} != 1'
+    abnormal_condition: "exists"
+    resolve_labels: true
+    group: "Infrastructure"
+
+  - name: "Ray Cluster Status"
+    description: "Ray cluster availability (>1000ms needs attention)"
+    query: 'rate(ray_health_check_rpc_latency_ms_sum[5m]) / rate(ray_health_check_rpc_latency_ms_count[5m])'
+    abnormal_condition: "above_threshold"
+    threshold: 1000
+    resolve_labels: true
+    group: "Infrastructure"
+
+  - name: "Ray Cluster Node Count"
+    description: "Ray node count check (expected=5)"
+    query: 'count(ray_cluster_active_nodes) by (name, exported_instance) != 5'
+    abnormal_condition: "exists"
+    resolve_labels: true
+    group: "Infrastructure"
+
+  - name: "Database QPS"
+    description: "Database QPS above 3000 needs attention"
+    query: 'db_qps{job="database-exporter"}'
+    abnormal_condition: "above_threshold"
+    threshold: 3000
+    group: "Infrastructure"
+
+  - name: "OSS Storage Usage"
+    description: "Object storage usage"
+    query: ""
+    abnormal_condition: "none"
+    group: "Storage"
